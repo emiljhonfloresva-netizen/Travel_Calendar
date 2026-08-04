@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel Calendar Command Center v4</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --bg2: #0d1a30;
+      --panel: rgba(10, 18, 33, 0.72);
+      --panel-strong: rgba(12, 22, 42, 0.92);
+      --line: rgba(255,255,255,0.09);
+      --text: #eef4ff;
+      --muted: #9fb0cc;
+      --accent: #6ea8ff;
+      --accent2: #7ef0c1;
+      --warn: #ffca7a;
+      --danger: #ff7b8a;
+      --shadow: 0 30px 80px rgba(0,0,0,0.38);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(110,168,255,0.25), transparent 35%),
+        radial-gradient(circle at top right, rgba(126,240,193,0.18), transparent 30%),
+        radial-gradient(circle at bottom left, rgba(255,123,138,0.12), transparent 24%),
+        linear-gradient(180deg, #07101c 0%, #091224 55%, #07111d 100%);
+      overflow-x: hidden;
+    }
+
+    .noise {
+      position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: radial-gradient(circle at center, black, transparent 80%);
+      pointer-events: none;
+      opacity: 0.14;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(13,26,48,0.82), rgba(8,17,31,0.72));
+      backdrop-filter: blur(18px);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 18px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    .brand-mark {
+      width: 48px; height: 48px; border-radius: 16px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(110,168,255,0.95), rgba(126,240,193,0.9));
+      color: #07111d;
+      font-weight: 900;
+      box-shadow: 0 18px 32px rgba(110,168,255,0.24);
+    }
+
+    .eyebrow { text-transform: uppercase; letter-spacing: 0.22em; color: var(--muted); font-size: 0.72rem; }
+    .title { font-size: 1.2rem; font-weight: 800; margin-top: 3px; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill, .btn, .chip {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font: inherit;
+    }
+
+    .btn {
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(110,168,255,0.96), rgba(126,240,193,0.84));
+      color: #06111d;
+      font-weight: 800;
+      border: none;
+    }
+    .btn.danger {
+      background: rgba(255,123,138,0.12);
+      border-color: rgba(255,123,138,0.35);
+      color: #ffdbe0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 380px;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(15,27,48,0.76), rgba(9,16,29,0.88));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title { font-size: 1rem; font-weight: 800; }
+    .panel-subtitle { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+
+    .sidebar { padding-bottom: 16px; }
+    .profile {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .avatar {
+      width: 58px; height: 58px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(110,168,255,0.9), rgba(126,240,193,0.9));
+      display: grid; place-items: center;
+      color: #06111d; font-weight: 900; font-size: 1.25rem;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 14px;
+    }
+    .stat .value { font-size: 1.35rem; font-weight: 900; }
+    .stat .label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .list { display: grid; gap: 10px; padding: 0 18px 18px; }
+    .trip-card {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .trip-card:hover { transform: translateY(-1px); border-color: rgba(110,168,255,0.35); background: rgba(255,255,255,0.06); }
+    .trip-card.active { border-color: rgba(126,240,193,0.55); box-shadow: inset 0 0 0 1px rgba(126,240,193,0.12); }
+    .trip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .trip-name { font-weight: 800; }
+    .trip-meta { color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { font-size: 0.76rem; padding: 7px 10px; color: var(--muted); }
+
+    .calendar-wrap { padding: 18px; }
+    .month-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .month-title { font-size: 1.15rem; font-weight: 900; }
+    .month-sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .dow {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0 4px;
+    }
+
+    .day {
+      min-height: 126px;
+      border-radius: 20px;
+      padding: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .day.muted { opacity: 0.42; }
+    .day.today {
+      border-color: rgba(126,240,193,0.45);
+      box-shadow: inset 0 0 0 1px rgba(126,240,193,0.08);
+    }
+    .day-num { font-weight: 800; font-size: 0.92rem; }
+    .today-badge {
+      position: absolute; top: 12px; right: 12px;
+      font-size: 0.68rem;
+      background: rgba(126,240,193,0.14);
+      color: var(--accent2);
+      border: 1px solid rgba(126,240,193,0.25);
+      padding: 6px 9px;
+      border-radius: 999px;
+    }
+
+    .event {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(110,168,255,0.16), rgba(126,240,193,0.10));
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.78rem;
+      line-height: 1.3;
+      cursor: pointer;
+      user-select: none;
+    }
+    .event:hover { transform: translateY(-1px); }
+    .event strong { font-size: 0.82rem; }
+    .event small { color: var(--muted); }
+    .event.flight { background: linear-gradient(135deg, rgba(110,168,255,0.22), rgba(110,168,255,0.06)); }
+    .event.hotel { background: linear-gradient(135deg, rgba(126,240,193,0.18), rgba(126,240,193,0.06)); }
+    .event.meeting { background: linear-gradient(135deg, rgba(255,202,122,0.18), rgba(255,202,122,0.06)); }
+    .event.reminder { background: linear-gradient(135deg, rgba(255,123,138,0.18), rgba(255,123,138,0.06)); }
+    .event.concert { background: linear-gradient(135deg, rgba(198,123,255,0.18), rgba(198,123,255,0.06)); }
+    .event.conference { background: linear-gradient(135deg, rgba(97,228,255,0.16), rgba(97,228,255,0.05)); }
+    .event.restaurant { background: linear-gradient(135deg, rgba(255,165,105,0.18), rgba(255,165,105,0.06)); }
+    .event.personal { background: linear-gradient(135deg, rgba(140,255,186,0.16), rgba(140,255,186,0.05)); }
+
+    .detail-wrap { padding: 18px; display: grid; gap: 14px; }
+    .hero-card {
+      border-radius: 24px;
+      padding: 18px;
+      background:
+        linear-gradient(135deg, rgba(110,168,255,0.18), rgba(126,240,193,0.08)),
+        radial-gradient(circle at top right, rgba(255,255,255,0.08), transparent 35%);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hero-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .hero-title { font-size: 1.25rem; font-weight: 900; }
+    .hero-place { color: var(--muted); margin-top: 4px; }
+    .hero-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+    .section {
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.035);
+      border-radius: 22px;
+      padding: 16px;
+    }
+    .section h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      letter-spacing: 0.03em;
+    }
+
+    .flight-grid, .notes-grid { display: grid; gap: 10px; }
+    .kv {
+      display: flex; justify-content: space-between; gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.9rem;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv span:first-child { color: var(--muted); }
+    .kv span:last-child { font-weight: 700; text-align: right; }
+
+    .task-list {
+      display: grid;
+      gap: 10px;
+    }
+    .task {
+      display: flex; align-items: start; gap: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .task input { margin-top: 3px; }
+    .task strong { display: block; margin-bottom: 4px; }
+    .task p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+    .notes {
+      min-height: 120px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.03);
+      padding: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      outline: none;
+      white-space: pre-wrap;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mini {
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .mini .label { color: var(--muted); font-size: 0.78rem; }
+    .mini .value { font-size: 1rem; font-weight: 800; margin-top: 6px; }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 6px 2px 0;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 10px;
+    }
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .timeline-item:last-child { border-bottom: none; }
+    .time { color: var(--accent2); font-weight: 800; }
+    .timeline-item .desc { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+
+    .editor-shell {
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.035);
+      border-radius: 22px;
+      padding: 16px;
+    }
+    .editor-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .editor-grid .span-2 { grid-column: span 2; }
+    .editor-grid .span-4 { grid-column: 1 / -1; }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 11px 12px;
+      outline: none;
+      resize: vertical;
+    }
+    .field textarea { min-height: 84px; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: rgba(126,240,193,0.45);
+      box-shadow: 0 0 0 3px rgba(126,240,193,0.08);
+    }
+    .editor-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .type-details {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .hidden { display: none !important; }
+
+    .type-group-title {
+      margin: 10px 0 0;
+      font-size: 0.9rem;
+      color: var(--accent2);
+      font-weight: 800;
+    }
+
+    @media (max-width: 1280px) {
+      .grid { grid-template-columns: 1fr; }
+      .sidebar, .detail-panel { order: 2; }
+      .calendar-panel { order: 1; }
+    }
+
+    @media (max-width: 860px) {
+      .topbar { position: static; flex-direction: column; align-items: stretch; }
+      .toolbar { justify-content: flex-start; }
+      .calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dow { display: none; }
+      .day { min-height: 116px; }
+      .mini-grid { grid-template-columns: 1fr; }
+      .timeline-item { grid-template-columns: 1fr; }
+      .editor-grid { grid-template-columns: 1fr; }
+      .editor-grid .span-2 { grid-column: auto; }
+      .editor-grid .span-4 { grid-column: auto; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      .noise, .toolbar, .btn { display: none !important; }
+      .panel, .topbar { box-shadow: none; backdrop-filter: none; background: #fff; color: #000; border-color: #ddd; }
+      .app { max-width: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">✈</div>
+        <div>
+          <div class="eyebrow">Executive Travel Desk</div>
+          <div class="title">Travel Calendar Command Center</div>
+          <div class="subtitle">A calm, immersive dashboard for flights, notes, priorities, and trip operations.</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="pill" id="clockPill">Local time</div>
+        <button class="btn" id="printBtn">Print</button>
+        <button class="btn" id="exportBtn">Export</button>
+        <button class="btn primary" id="resetBtn">Restore sample data</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <aside class="panel sidebar">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Assistant Snapshot</div>
+            <div class="panel-subtitle">Today’s briefing at a glance</div>
+          </div>
+          <div class="chip" id="travelMode">On duty</div>
+        </div>
+
+        <div class="profile">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div class="avatar">EJ</div>
+            <div>
+              <div style="font-size:1rem;font-weight:800;">EA / Travel Coordinator</div>
+              <div class="subtitle">CEO support · Global itinerary oversight</div>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat"><div class="value" id="tripCount">0</div><div class="label">Trips tracked</div></div>
+            <div class="stat"><div class="value" id="flightCount">0</div><div class="label">Flights</div></div>
+            <div class="stat"><div class="value" id="docCount">0</div><div class="label">Docs ready</div></div>
+            <div class="stat"><div class="value" id="alertCount">0</div><div class="label">High priority</div></div>
+          </div>
+        </div>
+
+        <div class="panel-head" style="border-top:1px solid var(--line);">
+          <div>
+            <div class="panel-title">Upcoming Trips</div>
+            <div class="panel-subtitle">Tap one to load details</div>
+          </div>
+        </div>
+        <div class="list" id="tripList"></div>
+      </aside>
+
+      <section class="panel calendar-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">August 2026</div>
+            <div class="panel-subtitle">Calendar view with flights, hotel check-ins, meetings, and concert plans</div>
+          </div>
+          <div class="tag-row">
+            <span class="chip">Timezone-aware</span>
+            <span class="chip">Immersive layout</span>
+            <span class="chip">CEO-ready</span>
+          </div>
+        </div>
+
+        <div class="calendar-wrap">
+          <div class="month-head">
+            <div>
+              <div class="month-title">Trip Editor + Operational Travel Calendar</div>
+              <div class="month-sub">Add, edit, or delete trips and see the calendar and upcoming list update together.</div>
+            </div>
+            <div class="chip">Click an event or trip card to edit</div>
+          </div>
+
+          <div class="editor-shell">
+            <div class="editor-title-row">
+              <div>
+                <div class="section-title">Top-loaded trip editor</div>
+                <div class="panel-subtitle">This controls the trip cards, calendar entries, and dashboard counters.</div>
+              </div>
+              <div class="tag-row">
+                <span class="chip">Flight</span>
+                <span class="chip">Concert</span>
+                <span class="chip">Hotel</span>
+                <span class="chip">Meeting</span>
+                <span class="chip">Restaurant</span>
+              </div>
+            </div>
+
+            <div class="editor-grid">
+              <div class="field span-2">
+                <label for="tripName">Event / trip name</label>
+                <input id="tripName" type="text" placeholder="Tokyo Strategy Sprint" />
+              </div>
+              <div class="field span-2">
+                <label for="destination">Destination / venue</label>
+                <input id="destination" type="text" placeholder="Manila → Tokyo / Madison Square Garden" />
+              </div>
+
+              <div class="field">
+                <label for="tripDay">Day</label>
+                <input id="tripDay" type="number" min="1" max="31" placeholder="7" />
+              </div>
+              <div class="field">
+                <label for="tripTime">Time</label>
+                <input id="tripTime" type="text" placeholder="08:20 AM" />
+              </div>
+              <div class="field">
+                <label for="tripType">Type</label>
+                <select id="tripType">
+                  <option value="flight">Flight</option>
+                  <option value="concert">Concert</option>
+                  <option value="meeting">Meeting</option>
+                  <option value="hotel">Hotel</option>
+                  <option value="restaurant">Restaurant</option>
+                  <option value="conference">Conference</option>
+                  <option value="personal">Personal</option>
+                  <option value="reminder">Reminder</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="priority">Priority</label>
+                <select id="priority">
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="status">Status</label>
+                <select id="status">
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Tentative">Tentative</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="airline">Airline / artist</label>
+                <input id="airline" type="text" placeholder="ANA / Taylor Swift" />
+              </div>
+              <div class="field">
+                <label for="flightNo">Flight no. / ticket no.</label>
+                <input id="flightNo" type="text" placeholder="NH832 / TIX-483920" />
+              </div>
+              <div class="field">
+                <label for="seat">Seat / section</label>
+                <input id="seat" type="text" placeholder="2A / Section 102" />
+              </div>
+
+              <div class="field">
+                <label for="hotel">Hotel / venue</label>
+                <input id="hotel" type="text" placeholder="Imperial Hotel Tokyo / Arena" />
+              </div>
+              <div class="field">
+                <label for="meetingLocation">Meeting / door / meetup</label>
+                <input id="meetingLocation" type="text" placeholder="Hotel conference room / Gate C / Gate 5" />
+              </div>
+              <div class="field">
+                <label for="bookingRef">Booking / reservation ref.</label>
+                <input id="bookingRef" type="text" placeholder="ZQ4K81" />
+              </div>
+              <div class="field">
+                <label for="country">Country</label>
+                <input id="country" type="text" placeholder="Japan" />
+              </div>
+
+              <div class="field span-4">
+                <label for="tripNotes">Notes</label>
+                <textarea id="tripNotes" placeholder="Packing notes, transfers, VIP requests, timing reminders..."></textarea>
+              </div>
+            </div>
+
+            <div id="typeDetails" class="type-details"></div>
+
+            <div class="editor-actions">
+              <button class="btn primary" id="saveTripBtn">Add / Update trip</button>
+              <button class="btn danger" id="deleteTripBtn">Delete selected trip</button>
+              <button class="btn" id="newTripBtn">New blank trip</button>
+            </div>
+            <div class="footer-note">Deleting a trip removes it from the calendar, the upcoming trip list, and all counts.</div>
+          </div>
+
+          <div class="calendar" id="calendar"></div>
+
+          <div style="margin-top:18px;" class="mini-grid">
+            <div class="mini">
+              <div class="label">Next action</div>
+              <div class="value">Confirm return flight seat assignment</div>
+            </div>
+            <div class="mini">
+              <div class="label">Buffer time</div>
+              <div class="value">90 minutes to airport</div>
+            </div>
+            <div class="mini">
+              <div class="label">Risk level</div>
+              <div class="value">Moderate: weather watch</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel detail-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Trip Detail Panel</div>
+            <div class="panel-subtitle">Everything needed to move fast</div>
+          </div>
+          <div class="chip" id="tripStatus">Selected trip</div>
+        </div>
+
+        <div class="detail-wrap" id="detailWrap"></div>
+      </aside>
+    </main>
+  </div>
+
+<script>
+  const STORAGE_KEY = "travelDashboardTripDataV4";
+
+  const sampleTrips = [
+    {
+      id: crypto.randomUUID(),
+      name: "Tokyo Strategy Sprint",
+      destination: "Manila → Tokyo",
+      day: 7,
+      time: "08:20 AM",
+      type: "flight",
+      priority: "High",
+      status: "Confirmed",
+      airline: "ANA",
+      flightNo: "NH832",
+      seat: "2A",
+      hotel: "Imperial Hotel Tokyo",
+      meetingLocation: "Hotel conference room",
+      bookingRef: "ZQ4K81",
+      country: "Japan",
+      notes: "Bring hard copies of the agenda, passport, and a backup charger. Keep the first morning light for recovery from flight time difference.",
+      hotelPlan: "Check-in Aug 7, 4:00 PM",
+      transferPlan: "Private car · airport pickup",
+      baggage: "2 checked bags + carry-on",
+      arrival: "Aug 7 · 02:55 PM",
+      departure: "Aug 7 · 08:20 AM",
+      route: "MNL Terminal 1 → HND Terminal 3",
+      meetings: [
+        "Aug 8 · 09:00 AM — CEO roundtable",
+        "Aug 8 · 12:30 PM — Partner lunch",
+        "Aug 9 · 03:00 PM — Client walkthrough"
+      ],
+      tasks: [
+        "Send calendar hold to executive team",
+        "Confirm car service from Haneda",
+        "Prepare one-page briefing pack"
+      ],
+      typeDetails: {
+        flight: {
+          terminal: "Terminal 1",
+          gate: "TBD",
+          boarding: "07:45 AM",
+          arrivalTerminal: "Terminal 3"
+        }
+      }
+    },
+    {
+      id: crypto.randomUUID(),
+      name: "Singapore Investor Visit",
+      destination: "Manila → Singapore",
+      day: 14,
+      time: "10:10 AM",
+      type: "meeting",
+      priority: "High",
+      status: "Confirmed",
+      airline: "Singapore Airlines",
+      flightNo: "SQ917",
+      seat: "4K",
+      hotel: "Marina Bay Sands",
+      meetingLocation: "Main boardroom",
+      bookingRef: "PL8N22",
+      country: "Singapore",
+      notes: "Keep the deck accessible offline. Add a two-minute opener and a strict close for the meeting block.",
+      hotelPlan: "Check-in Aug 14, 3:00 PM",
+      transferPlan: "Concierge-managed transfers",
+      baggage: "1 checked bag + laptop bag",
+      arrival: "Aug 14 · 01:45 PM",
+      departure: "Aug 14 · 10:10 AM",
+      route: "MNL Terminal 3 → SIN Terminal 2",
+      meetings: [
+        "Aug 14 · 04:30 PM — Investor prep sync",
+        "Aug 15 · 10:00 AM — Fund meeting",
+        "Aug 15 · 07:00 PM — Private dinner"
+      ],
+      tasks: [
+        "Print investor deck vFinal",
+        "Confirm allergy notes for dinner",
+        "Share local emergency contacts"
+      ],
+      typeDetails: {
+        meeting: {
+          company: "Investor Group",
+          contact: "CEO / EA liaison",
+          agenda: "Funding update and partnership discussion",
+          dressCode: "Business formal"
+        }
+      }
+    },
+    {
+      id: crypto.randomUUID(),
+      name: "Seoul Product Review",
+      destination: "Manila → Seoul",
+      day: 21,
+      time: "06:45 AM",
+      type: "hotel",
+      priority: "Medium",
+      status: "Pending",
+      airline: "Korean Air",
+      flightNo: "KE624",
+      seat: "8C",
+      hotel: "Signiel Seoul",
+      meetingLocation: "Executive suite",
+      bookingRef: "KJ5Q10",
+      country: "South Korea",
+      notes: "This trip benefits from a light luggage profile. Keep the demo on a USB drive and cloud backup.",
+      hotelPlan: "Check-in Aug 21, 3:30 PM",
+      transferPlan: "Driver pickup from ICN",
+      baggage: "1 checked bag + briefcase",
+      arrival: "Aug 21 · 12:05 PM",
+      departure: "Aug 21 · 06:45 AM",
+      route: "MNL Terminal 1 → ICN Terminal 2",
+      meetings: [
+        "Aug 21 · 04:00 PM — Demo rehearsal",
+        "Aug 22 · 09:30 AM — Product review",
+        "Aug 22 · 06:30 PM — Executive dinner"
+      ],
+      tasks: [
+        "Collect final slide revisions",
+        "Sync device and Wi-Fi plan",
+        "Prepare speaking notes"
+      ],
+      typeDetails: {
+        hotel: {
+          checkIn: "Aug 21, 3:30 PM",
+          checkOut: "Aug 23, 12:00 PM",
+          roomType: "Executive Suite"
+        }
+      }
+    },
+    {
+      id: crypto.randomUUID(),
+      name: "Hong Kong Transit Stop",
+      destination: "Manila → Hong Kong",
+      day: 28,
+      time: "01:25 PM",
+      type: "concert",
+      priority: "Low",
+      status: "Confirmed",
+      airline: "Cathay Pacific",
+      flightNo: "CX906",
+      seat: "5A",
+      hotel: "The Murray Hong Kong",
+      meetingLocation: "Dinner reservation",
+      bookingRef: "HK9T44",
+      country: "Hong Kong",
+      notes: "This is a tight itinerary. Add at least one recovery buffer and keep the departure folder visible on mobile.",
+      hotelPlan: "Check-in Aug 28, 5:00 PM",
+      transferPlan: "Private car · airport pickup",
+      baggage: "Carry-on only",
+      arrival: "Aug 28 · 03:55 PM",
+      departure: "Aug 28 · 01:25 PM",
+      route: "MNL Terminal 3 → HKG Terminal 1",
+      meetings: [
+        "Aug 28 · 07:00 PM — Dinner reservation",
+        "Aug 29 · 08:30 AM — Morning check-out"
+      ],
+      tasks: [
+        "Set morning wake-up reminder",
+        "Add lounge access to profile",
+        "Confirm late checkout request"
+      ],
+      typeDetails: {
+        concert: {
+          artist: "Live Event",
+          venue: "Arena",
+          ticketNumber: "TIX-483920",
+          ticketType: "VIP",
+          section: "Section 102",
+          row: "Row B",
+          seat: "Seat 12",
+          attendees: "4",
+          guestNames: "Alex, Sam, Mia, Jordan",
+          qrTicket: "Attached",
+          parking: "Parking Lot B",
+          meetupLocation: "Gate 5",
+          doorTime: "06:00 PM",
+          startTime: "08:00 PM",
+          specialInstructions: "Arrive early for VIP check-in and bring ID."
+        }
+      }
+    }
+  ];
+
+  let trips = loadTrips();
+  let selectedTripId = trips[0]?.id || null;
+
+  const tripList = document.getElementById("tripList");
+  const detailWrap = document.getElementById("detailWrap");
+  const calendar = document.getElementById("calendar");
+  const clockPill = document.getElementById("clockPill");
+  const printBtn = document.getElementById("printBtn");
+  const exportBtn = document.getElementById("exportBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const travelMode = document.getElementById("travelMode");
+  const typeDetails = document.getElementById("typeDetails");
+
+  const fields = {
+    tripName: document.getElementById("tripName"),
+    destination: document.getElementById("destination"),
+    tripDay: document.getElementById("tripDay"),
+    tripTime: document.getElementById("tripTime"),
+    tripType: document.getElementById("tripType"),
+    priority: document.getElementById("priority"),
+    status: document.getElementById("status"),
+    airline: document.getElementById("airline"),
+    flightNo: document.getElementById("flightNo"),
+    seat: document.getElementById("seat"),
+    hotel: document.getElementById("hotel"),
+    meetingLocation: document.getElementById("meetingLocation"),
+    bookingRef: document.getElementById("bookingRef"),
+    country: document.getElementById("country"),
+    tripNotes: document.getElementById("tripNotes")
+  };
+
+  function loadTrips() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return sampleTrips;
+  }
+
+  function saveTrips() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+  }
+
+  function getTripEvents() {
+    return trips.map(trip => ({
+      id: trip.id,
+      day: trip.day,
+      type: trip.type,
+      title: trip.name,
+      time: trip.time,
+      notes: trip.type === "concert"
+        ? `${trip.destination || ""} · Ticket ${trip.flightNo || ""} · ${trip.typeDetails?.concert?.attendees || "0"} attending`
+        : `${trip.destination || ""} · ${trip.airline ? trip.airline + " " : ""}${trip.flightNo || ""}`.trim()
+    }));
+  }
+
+  function currentTrip() {
+    return trips.find(t => t.id === selectedTripId) || trips[0] || null;
+  }
+
+  function fillForm(trip) {
+    const t = trip || {};
+    fields.tripName.value = t.name || "";
+    fields.destination.value = t.destination || "";
+    fields.tripDay.value = t.day || "";
+    fields.tripTime.value = t.time || "";
+    fields.tripType.value = t.type || "flight";
+    fields.priority.value = t.priority || "High";
+    fields.status.value = t.status || "Confirmed";
+    fields.airline.value = t.airline || "";
+    fields.flightNo.value = t.flightNo || "";
+    fields.seat.value = t.seat || "";
+    fields.hotel.value = t.hotel || "";
+    fields.meetingLocation.value = t.meetingLocation || "";
+    fields.bookingRef.value = t.bookingRef || "";
+    fields.country.value = t.country || "";
+    fields.tripNotes.value = t.notes || "";
+    renderTypeDetails();
+    populateTypeSpecificFields(t);
+  }
+
+  function collectTypeSpecificFields(type) {
+    const data = {};
+    if (type === "flight") {
+      data.terminal = document.getElementById("flightTerminal")?.value || "";
+      data.gate = document.getElementById("flightGate")?.value || "";
+      data.boarding = document.getElementById("boardingTime")?.value || "";
+      data.arrivalTerminal = document.getElementById("arrivalTerminal")?.value || "";
+      return { flight: data };
+    }
+    if (type === "concert") {
+      data.artist = document.getElementById("concertArtist")?.value || "";
+      data.venue = document.getElementById("concertVenue")?.value || "";
+      data.ticketNumber = document.getElementById("concertTicketNumber")?.value || "";
+      data.ticketType = document.getElementById("concertTicketType")?.value || "";
+      data.section = document.getElementById("concertSection")?.value || "";
+      data.row = document.getElementById("concertRow")?.value || "";
+      data.seat = document.getElementById("concertSeat")?.value || "";
+      data.attendees = document.getElementById("concertAttendees")?.value || "";
+      data.guestNames = document.getElementById("concertGuestNames")?.value || "";
+      data.qrTicket = document.getElementById("concertQrTicket")?.value || "";
+      data.parking = document.getElementById("concertParking")?.value || "";
+      data.meetupLocation = document.getElementById("concertMeetupLocation")?.value || "";
+      data.doorTime = document.getElementById("concertDoorTime")?.value || "";
+      data.startTime = document.getElementById("concertStartTime")?.value || "";
+      data.specialInstructions = document.getElementById("concertInstructions")?.value || "";
+      return { concert: data };
+    }
+    if (type === "meeting") {
+      data.company = document.getElementById("meetingCompany")?.value || "";
+      data.contact = document.getElementById("meetingContact")?.value || "";
+      data.agenda = document.getElementById("meetingAgenda")?.value || "";
+      data.dressCode = document.getElementById("meetingDressCode")?.value || "";
+      return { meeting: data };
+    }
+    if (type === "hotel") {
+      data.checkIn = document.getElementById("hotelCheckIn")?.value || "";
+      data.checkOut = document.getElementById("hotelCheckOut")?.value || "";
+      data.roomType = document.getElementById("hotelRoomType")?.value || "";
+      return { hotel: data };
+    }
+    if (type === "restaurant") {
+      data.restaurantName = document.getElementById("restaurantName")?.value || "";
+      data.partySize = document.getElementById("restaurantPartySize")?.value || "";
+      data.reservationTime = document.getElementById("restaurantReservationTime")?.value || "";
+      data.specialRequest = document.getElementById("restaurantSpecialRequest")?.value || "";
+      return { restaurant: data };
+    }
+    if (type === "conference") {
+      data.conferenceName = document.getElementById("conferenceName")?.value || "";
+      data.badgeName = document.getElementById("conferenceBadgeName")?.value || "";
+      data.registrationNo = document.getElementById("conferenceRegNo")?.value || "";
+      data.session = document.getElementById("conferenceSession")?.value || "";
+      return { conference: data };
+    }
+    if (type === "personal") {
+      data.eventName = document.getElementById("personalEventName")?.value || "";
+      data.people = document.getElementById("personalPeople")?.value || "";
+      data.location = document.getElementById("personalLocation")?.value || "";
+      return { personal: data };
+    }
+    return {};
+  }
+
+  function collectForm() {
+    const type = fields.tripType.value;
+    return {
+      id: selectedTripId || crypto.randomUUID(),
+      name: fields.tripName.value.trim(),
+      destination: fields.destination.value.trim(),
+      day: Number(fields.tripDay.value),
+      time: fields.tripTime.value.trim(),
+      type,
+      priority: fields.priority.value,
+      status: fields.status.value,
+      airline: fields.airline.value.trim(),
+      flightNo: fields.flightNo.value.trim(),
+      seat: fields.seat.value.trim(),
+      hotel: fields.hotel.value.trim(),
+      meetingLocation: fields.meetingLocation.value.trim(),
+      bookingRef: fields.bookingRef.value.trim(),
+      country: fields.country.value.trim(),
+      notes: fields.tripNotes.value.trim(),
+      hotelPlan: fields.hotel.value ? `Check-in ${fields.hotel.value.trim()}` : "",
+      transferPlan: "Private car · airport pickup",
+      baggage: type === "concert" ? "See ticket details" : "See notes",
+      arrival: "",
+      departure: "",
+      route: fields.destination.value.trim(),
+      meetings: [],
+      tasks: [],
+      typeDetails: collectTypeSpecificFields(type)
+    };
+  }
+
+  function renderTripList(selectedId = selectedTripId) {
+    const sortedTrips = [...trips].sort((a, b) => (a.day || 99) - (b.day || 99));
+    tripList.innerHTML = sortedTrips.length ? sortedTrips.map(trip => `
+      <div class="trip-card ${trip.id === selectedId ? 'active' : ''}" data-id="${trip.id}">
+        <div class="trip-top">
+          <div class="trip-name">${trip.name || "Untitled event"}</div>
+          <span class="chip">${trip.priority || "Priority"}</span>
+        </div>
+        <div class="trip-meta">${trip.destination || "No destination"}<br>Day ${trip.day || "?"} · ${trip.time || "--:--"}</div>
+        <div class="tag-row">
+          <span class="chip">${trip.status || "Status"}</span>
+          <span class="chip">${trip.type || "Type"}</span>
+        </div>
+      </div>
+    `).join("") : `<div class="trip-card"><div class="trip-meta">No events yet. Add one in the editor above.</div></div>`;
+
+    document.querySelectorAll(".trip-card").forEach(card => {
+      card.addEventListener("click", () => {
+        const id = card.dataset.id;
+        const trip = trips.find(t => t.id === id);
+        if (!trip) return;
+        selectedTripId = id;
+        fillForm(trip);
+        renderTripList();
+        renderDetail();
+        renderCalendar();
+      });
+    });
+  }
+
+  function renderTypeDetails() {
+    const type = fields.tripType.value;
+    const trip = currentTrip();
+    const details = trip?.typeDetails || {};
+    const flight = details.flight || {};
+    const concert = details.concert || {};
+    const meeting = details.meeting || {};
+    const hotel = details.hotel || {};
+    const restaurant = details.restaurant || {};
+    const conference = details.conference || {};
+    const personal = details.personal || {};
+
+    const blocks = {
+      flight: `
+        <div class="type-group-title">Flight details</div>
+        <div class="editor-grid">
+          <div class="field"><label>Terminal</label><input id="flightTerminal" type="text" placeholder="Terminal 1" value="${flight.terminal || ""}"></div>
+          <div class="field"><label>Gate</label><input id="flightGate" type="text" placeholder="A12" value="${flight.gate || ""}"></div>
+          <div class="field"><label>Boarding time</label><input id="boardingTime" type="text" placeholder="07:45 AM" value="${flight.boarding || ""}"></div>
+          <div class="field"><label>Arrival terminal</label><input id="arrivalTerminal" type="text" placeholder="Terminal 3" value="${flight.arrivalTerminal || ""}"></div>
+        </div>
+      `,
+      concert: `
+        <div class="type-group-title">Concert details</div>
+        <div class="editor-grid">
+          <div class="field span-2"><label>Artist / event name</label><input id="concertArtist" type="text" placeholder="Taylor Swift" value="${concert.artist || ""}"></div>
+          <div class="field span-2"><label>Venue</label><input id="concertVenue" type="text" placeholder="Arena" value="${concert.venue || ""}"></div>
+
+          <div class="field"><label>Ticket number</label><input id="concertTicketNumber" type="text" placeholder="TIX-483920" value="${concert.ticketNumber || ""}"></div>
+          <div class="field"><label>Ticket type</label><input id="concertTicketType" type="text" placeholder="VIP" value="${concert.ticketType || ""}"></div>
+          <div class="field"><label>Section</label><input id="concertSection" type="text" placeholder="Section 102" value="${concert.section || ""}"></div>
+          <div class="field"><label>Row</label><input id="concertRow" type="text" placeholder="B" value="${concert.row || ""}"></div>
+
+          <div class="field"><label>Seat</label><input id="concertSeat" type="text" placeholder="12" value="${concert.seat || ""}"></div>
+          <div class="field"><label>Attendees</label><input id="concertAttendees" type="number" min="1" placeholder="4" value="${concert.attendees || ""}"></div>
+          <div class="field span-2"><label>Guest names</label><input id="concertGuestNames" type="text" placeholder="Alex, Sam, Mia, Jordan" value="${concert.guestNames || ""}"></div>
+
+          <div class="field"><label>QR ticket</label><input id="concertQrTicket" type="text" placeholder="Attached / linked" value="${concert.qrTicket || ""}"></div>
+          <div class="field"><label>Parking</label><input id="concertParking" type="text" placeholder="Parking Lot B" value="${concert.parking || ""}"></div>
+          <div class="field"><label>Meet-up location</label><input id="concertMeetupLocation" type="text" placeholder="Gate 5" value="${concert.meetupLocation || ""}"></div>
+          <div class="field"><label>Door opening</label><input id="concertDoorTime" type="text" placeholder="06:00 PM" value="${concert.doorTime || ""}"></div>
+
+          <div class="field"><label>Start time</label><input id="concertStartTime" type="text" placeholder="08:00 PM" value="${concert.startTime || ""}"></div>
+          <div class="field span-2"><label>Special instructions</label><input id="concertInstructions" type="text" placeholder="Arrive early for VIP check-in" value="${concert.specialInstructions || ""}"></div>
+        </div>
+      `,
+      meeting: `
+        <div class="type-group-title">Meeting details</div>
+        <div class="editor-grid">
+          <div class="field"><label>Company</label><input id="meetingCompany" type="text" placeholder="Investor Group" value="${meeting.company || ""}"></div>
+          <div class="field"><label>Contact person</label><input id="meetingContact" type="text" placeholder="CEO / EA liaison" value="${meeting.contact || ""}"></div>
+          <div class="field span-2"><label>Agenda</label><input id="meetingAgenda" type="text" placeholder="Funding update and partnership discussion" value="${meeting.agenda || ""}"></div>
+          <div class="field span-2"><label>Dress code</label><input id="meetingDressCode" type="text" placeholder="Business formal" value="${meeting.dressCode || ""}"></div>
+        </div>
+      `,
+      hotel: `
+        <div class="type-group-title">Hotel details</div>
+        <div class="editor-grid">
+          <div class="field"><label>Check-in</label><input id="hotelCheckIn" type="text" placeholder="Aug 21, 3:30 PM" value="${hotel.checkIn || ""}"></div>
+          <div class="field"><label>Check-out</label><input id="hotelCheckOut" type="text" placeholder="Aug 23, 12:00 PM" value="${hotel.checkOut || ""}"></div>
+          <div class="field span-2"><label>Room type</label><input id="hotelRoomType" type="text" placeholder="Executive Suite" value="${hotel.roomType || ""}"></div>
+        </div>
+      `,
+      restaurant: `
+        <div class="type-group-title">Restaurant reservation details</div>
+        <div class="editor-grid">
+          <div class="field"><label>Restaurant name</label><input id="restaurantName" type="text" placeholder="Nobu" value="${restaurant.restaurantName || ""}"></div>
+          <div class="field"><label>Party size</label><input id="restaurantPartySize" type="number" min="1" placeholder="4" value="${restaurant.partySize || ""}"></div>
+          <div class="field"><label>Reservation time</label><input id="restaurantReservationTime" type="text" placeholder="07:00 PM" value="${restaurant.reservationTime || ""}"></div>
+          <div class="field"><label>Special request</label><input id="restaurantSpecialRequest" type="text" placeholder="Window table / dietary notes" value="${restaurant.specialRequest || ""}"></div>
+        </div>
+      `,
+      conference: `
+        <div class="type-group-title">Conference details</div>
+        <div class="editor-grid">
+          <div class="field"><label>Conference name</label><input id="conferenceName" type="text" placeholder="Product Summit 2026" value="${conference.conferenceName || ""}"></div>
+          <div class="field"><label>Badge name</label><input id="conferenceBadgeName" type="text" placeholder="Emil Jhon Flores" value="${conference.badgeName || ""}"></div>
+          <div class="field"><label>Registration no.</label><input id="conferenceRegNo" type="text" placeholder="REG-10293" value="${conference.registrationNo || ""}"></div>
+          <div class="field"><label>Session</label><input id="conferenceSession" type="text" placeholder="Keynote / Panel / Workshop" value="${conference.session || ""}"></div>
+        </div>
+      `,
+      personal: `
+        <div class="type-group-title">Personal event details</div>
+        <div class="editor-grid">
+          <div class="field"><label>Event name</label><input id="personalEventName" type="text" placeholder="Birthday dinner" value="${personal.eventName || ""}"></div>
+          <div class="field"><label>People attending</label><input id="personalPeople" type="number" min="1" placeholder="6" value="${personal.people || ""}"></div>
+          <div class="field span-2"><label>Location</label><input id="personalLocation" type="text" placeholder="Private dining room" value="${personal.location || ""}"></div>
+        </div>
+      `
+    };
+
+    typeDetails.innerHTML = blocks[type] || "";
+  }
+
+  function populateTypeSpecificFields(trip) {
+    if (!trip) return;
+    const type = trip.type;
+    const details = trip.typeDetails || {};
+
+    if (type === "flight") {
+      document.getElementById("flightTerminal").value = details.flight?.terminal || "";
+      document.getElementById("flightGate").value = details.flight?.gate || "";
+      document.getElementById("boardingTime").value = details.flight?.boarding || "";
+      document.getElementById("arrivalTerminal").value = details.flight?.arrivalTerminal || "";
+    }
+    if (type === "concert") {
+      document.getElementById("concertArtist").value = details.concert?.artist || "";
+      document.getElementById("concertVenue").value = details.concert?.venue || "";
+      document.getElementById("concertTicketNumber").value = details.concert?.ticketNumber || "";
+      document.getElementById("concertTicketType").value = details.concert?.ticketType || "";
+      document.getElementById("concertSection").value = details.concert?.section || "";
+      document.getElementById("concertRow").value = details.concert?.row || "";
+      document.getElementById("concertSeat").value = details.concert?.seat || "";
+      document.getElementById("concertAttendees").value = details.concert?.attendees || "";
+      document.getElementById("concertGuestNames").value = details.concert?.guestNames || "";
+      document.getElementById("concertQrTicket").value = details.concert?.qrTicket || "";
+      document.getElementById("concertParking").value = details.concert?.parking || "";
+      document.getElementById("concertMeetupLocation").value = details.concert?.meetupLocation || "";
+      document.getElementById("concertDoorTime").value = details.concert?.doorTime || "";
+      document.getElementById("concertStartTime").value = details.concert?.startTime || "";
+      document.getElementById("concertInstructions").value = details.concert?.specialInstructions || "";
+    }
+    if (type === "meeting") {
+      document.getElementById("meetingCompany").value = details.meeting?.company || "";
+      document.getElementById("meetingContact").value = details.meeting?.contact || "";
+      document.getElementById("meetingAgenda").value = details.meeting?.agenda || "";
+      document.getElementById("meetingDressCode").value = details.meeting?.dressCode || "";
+    }
+    if (type === "hotel") {
+      document.getElementById("hotelCheckIn").value = details.hotel?.checkIn || "";
+      document.getElementById("hotelCheckOut").value = details.hotel?.checkOut || "";
+      document.getElementById("hotelRoomType").value = details.hotel?.roomType || "";
+    }
+    if (type === "restaurant") {
+      document.getElementById("restaurantName").value = details.restaurant?.restaurantName || "";
+      document.getElementById("restaurantPartySize").value = details.restaurant?.partySize || "";
+      document.getElementById("restaurantReservationTime").value = details.restaurant?.reservationTime || "";
+      document.getElementById("restaurantSpecialRequest").value = details.restaurant?.specialRequest || "";
+    }
+    if (type === "conference") {
+      document.getElementById("conferenceName").value = details.conference?.conferenceName || "";
+      document.getElementById("conferenceBadgeName").value = details.conference?.badgeName || "";
+      document.getElementById("conferenceRegNo").value = details.conference?.registrationNo || "";
+      document.getElementById("conferenceSession").value = details.conference?.session || "";
+    }
+    if (type === "personal") {
+      document.getElementById("personalEventName").value = details.personal?.eventName || "";
+      document.getElementById("personalPeople").value = details.personal?.people || "";
+      document.getElementById("personalLocation").value = details.personal?.location || "";
+    }
+  }
+
+
+  function generateEmailSummary(trip) {
+    if (!trip) return "";
+    const typeLabel = (trip.type || "event").toUpperCase();
+
+    let typeSection = "";
+    if (trip.type === "concert") {
+      const c = trip.typeDetails?.concert || {};
+      typeSection = [
+        `Ticket number: ${c.ticketNumber || "-"}`,
+        `Ticket type: ${c.ticketType || "-"}`,
+        `Section / Row / Seat: ${c.section || "-"} / ${c.row || "-"} / ${c.seat || "-"}`,
+        `Attendees: ${c.attendees || "0"}`,
+        `Guest names: ${c.guestNames || "-"}`,
+        `QR ticket: ${c.qrTicket || "-"}`,
+        `Parking: ${c.parking || "-"}`,
+        `Meet-up location: ${c.meetupLocation || "-"}`,
+        `Door opening: ${c.doorTime || "-"}`,
+        `Start time: ${c.startTime || "-"}`,
+        `Special instructions: ${c.specialInstructions || "-"}`
+      ].join("\n");
+    } else if (trip.type === "flight") {
+      const f = trip.typeDetails?.flight || {};
+      typeSection = [
+        `Airline / flight: ${trip.airline || "-"} ${trip.flightNo || ""}`.trim(),
+        `Booking reference: ${trip.bookingRef || "-"}`,
+        `Route: ${trip.route || trip.destination || "-"}`,
+        `Departure: ${trip.departure || "-"}`,
+        `Arrival: ${trip.arrival || "-"}`,
+        `Terminal: ${f.terminal || "-"}`,
+        `Gate: ${f.gate || "-"}`,
+        `Boarding time: ${f.boarding || "-"}`,
+        `Arrival terminal: ${f.arrivalTerminal || "-"}`
+      ].join("\n");
+    } else if (trip.type === "meeting") {
+      const m = trip.typeDetails?.meeting || {};
+      typeSection = [
+        `Company: ${m.company || "-"}`,
+        `Contact person: ${m.contact || "-"}`,
+        `Agenda: ${m.agenda || "-"}`,
+        `Dress code: ${m.dressCode || "-"}`
+      ].join("\n");
+    } else if (trip.type === "hotel") {
+      const h = trip.typeDetails?.hotel || {};
+      typeSection = [
+        `Hotel: ${trip.hotel || "-"}`,
+        `Check-in: ${h.checkIn || "-"}`,
+        `Check-out: ${h.checkOut || "-"}`,
+        `Room type: ${h.roomType || "-"}`
+      ].join("\n");
+    } else if (trip.type === "restaurant") {
+      const r = trip.typeDetails?.restaurant || {};
+      typeSection = [
+        `Restaurant: ${r.restaurantName || "-"}`,
+        `Party size: ${r.partySize || "-"}`,
+        `Reservation time: ${r.reservationTime || "-"}`,
+        `Special request: ${r.specialRequest || "-"}`
+      ].join("\n");
+    } else if (trip.type === "conference") {
+      const c = trip.typeDetails?.conference || {};
+      typeSection = [
+        `Conference: ${c.conferenceName || "-"}`,
+        `Badge name: ${c.badgeName || "-"}`,
+        `Registration no.: ${c.registrationNo || "-"}`,
+        `Session: ${c.session || "-"}`
+      ].join("\n");
+    } else if (trip.type === "personal") {
+      const p = trip.typeDetails?.personal || {};
+      typeSection = [
+        `Event name: ${p.eventName || "-"}`,
+        `People attending: ${p.people || "-"}`,
+        `Location: ${p.location || "-"}`
+      ].join("\n");
+    } else {
+      typeSection = `Type: ${typeLabel}`;
+    }
+
+    const notes = trip.notes || "No notes added yet.";
+    const tasks = trip.tasks && trip.tasks.length ? trip.tasks.map(t => `- ${t}`).join("\n") : "- None";
+    const meetings = trip.meetings && trip.meetings.length ? trip.meetings.join("\n") : "- None";
+
+    return `Subject: ${trip.name || "Trip Summary"} | ${trip.destination || "Travel"} | ${trip.day ? `Day ${trip.day}` : "Scheduled trip"}\n\nHello,\n\nHere is the full summary for ${trip.name || "the trip"}:\n\nEvent type: ${typeLabel}\nDestination / venue: ${trip.destination || "-"}\nDay: ${trip.day || "-"}\nTime: ${trip.time || "-"}\nPriority: ${trip.priority || "-"}\nStatus: ${trip.status || "-"}\nCountry: ${trip.country || "-"}\nBooking / reservation ref.: ${trip.bookingRef || "-"}\n\nDetails:\n${typeSection}\n\nHotel / venue: ${trip.hotel || "-"}\nMeeting / door / meetup: ${trip.meetingLocation || "-"}\nTransfer plan: ${trip.transferPlan || "-"}\n\nMeetings / schedule:\n${meetings}\n\nChecklist:\n${tasks}\n\nNotes:\n${notes}\n\nBest,\nExecutive Travel Desk`;
+  }
+
+  function renderDetail() {
+    const trip = currentTrip();
+    document.getElementById("tripStatus").textContent = trip ? (trip.status || "Selected trip") : "Selected trip";
+
+    if (!trip) {
+      detailWrap.innerHTML = `<div class="section"><h3>No trip selected</h3><div class="panel-subtitle">Use the editor to create an event.</div></div>`;
+      return;
+    }
+
+    const typeInfo = trip.type === "concert" ? trip.typeDetails?.concert : null;
+    const extraSummary = trip.type === "concert"
+      ? `Tickets: ${typeInfo?.ticketNumber || "-"} · Attendees: ${typeInfo?.attendees || "0"}`
+      : trip.type === "flight"
+        ? `Flight: ${trip.airline || "-"} ${trip.flightNo || ""}`.trim()
+        : trip.type === "meeting"
+          ? `Agenda: ${trip.typeDetails?.meeting?.agenda || "-"}`
+          : trip.type === "hotel"
+            ? `Room: ${trip.typeDetails?.hotel?.roomType || "-"}`
+            : trip.type === "restaurant"
+              ? `Party size: ${trip.typeDetails?.restaurant?.partySize || "-"}`
+              : trip.type === "conference"
+                ? `Session: ${trip.typeDetails?.conference?.session || "-"}`
+                : trip.type === "personal"
+                  ? `People: ${trip.typeDetails?.personal?.people || "-"}`
+                  : `Priority: ${trip.priority || "-"}`;
+
+    detailWrap.innerHTML = `
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-title">${trip.name || "Untitled event"}</div>
+            <div class="hero-place">${trip.destination || "No destination"}</div>
+          </div>
+          <div class="chip">Day ${trip.day || "?"} · ${trip.time || "--:--"}</div>
+        </div>
+        <div class="hero-badges">
+          <span class="chip">${trip.priority || "Priority"}</span>
+          <span class="chip">${trip.status || "Status"}</span>
+          <span class="chip">${trip.type || "Type"}</span>
+          <span class="chip">${extraSummary}</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Overview</h3>
+        <div class="flight-grid">
+          <div class="kv"><span>Type</span><span>${trip.type || "-"}</span></div>
+          <div class="kv"><span>Destination / venue</span><span>${trip.destination || "-"}</span></div>
+          <div class="kv"><span>Country</span><span>${trip.country || "-"}</span></div>
+          <div class="kv"><span>Reference</span><span>${trip.bookingRef || "-"}</span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Flight / venue details</h3>
+        <div class="flight-grid">
+          <div class="kv"><span>Airline / artist</span><span>${trip.airline || "-"}</span></div>
+          <div class="kv"><span>Flight no. / ticket no.</span><span>${trip.flightNo || "-"}</span></div>
+          <div class="kv"><span>Seat / section</span><span>${trip.seat || "-"}</span></div>
+          <div class="kv"><span>Hotel / venue</span><span>${trip.hotel || "-"}</span></div>
+          <div class="kv"><span>Meeting / door / meetup</span><span>${trip.meetingLocation || "-"}</span></div>
+          <div class="kv"><span>Transfer plan</span><span>${trip.transferPlan || "-"}</span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Trip-specific notes</h3>
+        <div class="flight-grid">
+          ${trip.type === "concert" ? `
+            <div class="kv"><span>Ticket type</span><span>${typeInfo?.ticketType || "-"}</span></div>
+            <div class="kv"><span>Attendees</span><span>${typeInfo?.attendees || "0"}</span></div>
+            <div class="kv"><span>Guest names</span><span>${typeInfo?.guestNames || "-"}</span></div>
+            <div class="kv"><span>Door opening</span><span>${typeInfo?.doorTime || "-"}</span></div>
+            <div class="kv"><span>Start time</span><span>${typeInfo?.startTime || "-"}</span></div>
+            <div class="kv"><span>Parking</span><span>${typeInfo?.parking || "-"}</span></div>
+          ` : trip.type === "flight" ? `
+            <div class="kv"><span>Terminal</span><span>${trip.typeDetails?.flight?.terminal || "-"}</span></div>
+            <div class="kv"><span>Gate</span><span>${trip.typeDetails?.flight?.gate || "-"}</span></div>
+            <div class="kv"><span>Boarding</span><span>${trip.typeDetails?.flight?.boarding || "-"}</span></div>
+            <div class="kv"><span>Arrival terminal</span><span>${trip.typeDetails?.flight?.arrivalTerminal || "-"}</span></div>
+          ` : trip.type === "meeting" ? `
+            <div class="kv"><span>Company</span><span>${trip.typeDetails?.meeting?.company || "-"}</span></div>
+            <div class="kv"><span>Contact</span><span>${trip.typeDetails?.meeting?.contact || "-"}</span></div>
+            <div class="kv"><span>Agenda</span><span>${trip.typeDetails?.meeting?.agenda || "-"}</span></div>
+            <div class="kv"><span>Dress code</span><span>${trip.typeDetails?.meeting?.dressCode || "-"}</span></div>
+          ` : trip.type === "hotel" ? `
+            <div class="kv"><span>Check-in</span><span>${trip.typeDetails?.hotel?.checkIn || "-"}</span></div>
+            <div class="kv"><span>Check-out</span><span>${trip.typeDetails?.hotel?.checkOut || "-"}</span></div>
+            <div class="kv"><span>Room type</span><span>${trip.typeDetails?.hotel?.roomType || "-"}</span></div>
+          ` : trip.type === "restaurant" ? `
+            <div class="kv"><span>Restaurant</span><span>${trip.typeDetails?.restaurant?.restaurantName || "-"}</span></div>
+            <div class="kv"><span>Party size</span><span>${trip.typeDetails?.restaurant?.partySize || "-"}</span></div>
+            <div class="kv"><span>Reservation time</span><span>${trip.typeDetails?.restaurant?.reservationTime || "-"}</span></div>
+            <div class="kv"><span>Special request</span><span>${trip.typeDetails?.restaurant?.specialRequest || "-"}</span></div>
+          ` : trip.type === "conference" ? `
+            <div class="kv"><span>Conference</span><span>${trip.typeDetails?.conference?.conferenceName || "-"}</span></div>
+            <div class="kv"><span>Badge name</span><span>${trip.typeDetails?.conference?.badgeName || "-"}</span></div>
+            <div class="kv"><span>Registration no.</span><span>${trip.typeDetails?.conference?.registrationNo || "-"}</span></div>
+            <div class="kv"><span>Session</span><span>${trip.typeDetails?.conference?.session || "-"}</span></div>
+          ` : trip.type === "personal" ? `
+            <div class="kv"><span>Event</span><span>${trip.typeDetails?.personal?.eventName || "-"}</span></div>
+            <div class="kv"><span>People attending</span><span>${trip.typeDetails?.personal?.people || "-"}</span></div>
+            <div class="kv"><span>Location</span><span>${trip.typeDetails?.personal?.location || "-"}</span></div>
+          ` : `<div class="kv"><span>Notes</span><span>${trip.notes || "-"}</span></div>`}
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Checklist</h3>
+        <div class="task-list">
+          ${(trip.tasks && trip.tasks.length ? trip.tasks : ["Add tasks in the notes field or editor."]).map((task, i) => `
+            <label class="task">
+              <input type="checkbox" ${i === 0 ? "checked" : ""} />
+              <div>
+                <strong>${task}</strong>
+                <p>Track status, delegate if needed, and keep in the trip brief.</p>
+              </div>
+            </label>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Trip notes</h3>
+        <div class="notes" contenteditable="true" spellcheck="false">${trip.notes || "No notes added yet."}</div>
+        <div class="footer-note">Editable field for packing notes, risk items, special requests, and last-minute updates.</div>
+      </div>
+
+      <div class="section">
+        <h3>Ready-to-send email summary</h3>
+        <div class="footer-note">Copy this email and send it as a full trip brief with all key details included.</div>
+        <textarea id="emailSummary" class="notes" style="width:100%;min-height:240px;resize:vertical;white-space:pre-wrap;" readonly></textarea>
+        <div class="editor-actions">
+          <button class="btn" id="copyEmailBtn">Copy email</button>
+        </div>
+      </div>
+    `;
+
+    const emailBox = document.getElementById("emailSummary");
+    if (emailBox) emailBox.value = generateEmailSummary(trip);
+
+    const copyBtn = document.getElementById("copyEmailBtn");
+    if (copyBtn && emailBox) {
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(emailBox.value);
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = "Copied";
+          setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+        } catch (err) {
+          alert("Copy failed. You can still select and copy the email manually.");
+        }
+      };
+    }
+  }
+
+  function renderCalendar() {
+    const evs = getTripEvents();
+    const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const year = 2026;
+    const month = 7;
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevMonthDays = new Date(year, month, 0).getDate();
+    const today = 3;
+
+    calendar.innerHTML = days.map(d => `<div class="dow">${d}</div>`).join("");
+
+    const cells = [];
+    for (let i = firstDay - 1; i >= 0; i--) cells.push({ day: prevMonthDays - i, muted: true, current: false });
+    for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, muted: false, current: true });
+    while (cells.length % 7 !== 0) cells.push({ day: cells.length - firstDay - daysInMonth + 1, muted: true, current: false });
+
+    cells.forEach(cell => {
+      const matchEvents = evs.filter(e => e.day === cell.day && cell.current);
+      const isToday = cell.current && cell.day === today;
+      const dayClass = `day ${cell.muted ? 'muted' : ''} ${isToday ? 'today' : ''}`;
+      calendar.insertAdjacentHTML("beforeend", `
+        <div class="${dayClass}">
+          <div class="day-num">${cell.day}</div>
+          ${isToday ? '<div class="today-badge">Today</div>' : ''}
+          ${matchEvents.map(ev => `
+            <div class="event ${ev.type}" data-event-id="${ev.id}" title="Click to load event">
+              <strong>${ev.title}</strong>
+              <small>${ev.time} · ${ev.notes || ev.type}</small>
+            </div>
+          `).join("")}
+        </div>
+      `);
+    });
+
+    document.querySelectorAll(".event").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = el.getAttribute("data-event-id");
+        const trip = trips.find(t => t.id === id);
+        if (!trip) return;
+        selectedTripId = id;
+        fillForm(trip);
+        renderTripList();
+        renderDetail();
+        renderCalendar();
+      });
+
+      el.addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        const id = el.getAttribute("data-event-id");
+        deleteTripById(id);
+      });
+    });
+  }
+
+  function saveTrip() {
+    const payload = collectForm();
+    if (!payload.name || !payload.day) {
+      alert("Please add at least an event name and day.");
+      return;
+    }
+
+    const idx = trips.findIndex(t => t.id === payload.id);
+    if (idx >= 0) trips[idx] = payload;
+    else trips.push(payload);
+
+    selectedTripId = payload.id;
+    saveTrips();
+    refreshAll();
+  }
+
+  function deleteTripById(id) {
+    const trip = trips.find(t => t.id === id);
+    if (!trip) return;
+    if (!confirm(`Delete "${trip.name || "this event"}"? This removes it from the calendar and upcoming trips.`)) return;
+
+    trips = trips.filter(t => t.id !== id);
+    if (selectedTripId === id) selectedTripId = trips[0]?.id || null;
+    saveTrips();
+    if (selectedTripId) fillForm(currentTrip());
+    else fillForm(null);
+    refreshAll();
+  }
+
+  function newBlankTrip() {
+    selectedTripId = null;
+    fillForm(null);
+    document.getElementById("tripName").focus();
+    renderTripList();
+    renderDetail();
+    renderCalendar();
+  }
+
+  function refreshAll() {
+    renderTripList(selectedTripId);
+    renderDetail();
+    renderCalendar();
+    updateStats();
+  }
+
+  function updateStats() {
+    const tripsCount = trips.length;
+    const flightCount = trips.filter(t => t.type === "flight").length;
+    const docCount = trips.filter(t => (t.bookingRef || t.hotel || t.airline || t.type === "concert")).length * 3;
+    const alertCount = trips.filter(t => t.priority === "High").length;
+
+    document.getElementById("tripCount").textContent = tripsCount;
+    document.getElementById("flightCount").textContent = flightCount;
+    document.getElementById("docCount").textContent = docCount;
+    document.getElementById("alertCount").textContent = alertCount;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const options = { hour: '2-digit', minute: '2-digit', weekday: 'short', month: 'short', day: 'numeric' };
+    clockPill.textContent = now.toLocaleString([], options);
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(trips, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "travel-calendar-trips.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetData() {
+    if (!confirm("Restore the sample trips? This will replace your current saved data.")) return;
+    trips = sampleTrips.map(t => ({ ...t, id: crypto.randomUUID() }));
+    selectedTripId = trips[0]?.id || null;
+    saveTrips();
+    fillForm(currentTrip());
+    refreshAll();
+  }
+
+  function bindEditorButtons() {
+    document.getElementById("saveTripBtn").addEventListener("click", saveTrip);
+    document.getElementById("deleteTripBtn").addEventListener("click", () => {
+      if (!selectedTripId) {
+        alert("Select an event first.");
+        return;
+      }
+      deleteTripById(selectedTripId);
+    });
+    document.getElementById("newTripBtn").addEventListener("click", newBlankTrip);
+    fields.tripType.addEventListener("change", () => {
+      renderTypeDetails();
+      const trip = currentTrip();
+      if (trip && trip.id === selectedTripId) populateTypeSpecificFields(trip);
+    });
+  }
+
+  printBtn.addEventListener("click", () => window.print());
+  exportBtn.addEventListener("click", exportData);
+  resetBtn.addEventListener("click", resetData);
+
+  bindEditorButtons();
+  if (!trips.length) {
+    trips = sampleTrips.map(t => ({ ...t, id: crypto.randomUUID() }));
+    saveTrips();
+  }
+  fillForm(currentTrip());
+  refreshAll();
+  updateClock();
+  setInterval(updateClock, 30000);
+  travelMode.textContent = "Ready";
+  renderTypeDetails();
+</script>
+</body>
+</html>
